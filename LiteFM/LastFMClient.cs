@@ -13,12 +13,6 @@ namespace LiteFM
     {
         private readonly HttpClient _httpClient;
         public LastFMOptions Options { get; }
-        public JsonSerializerOptions DefaultOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web)
-        {
-            NumberHandling = JsonNumberHandling.AllowReadingFromString,
-            TypeInfoResolver = LastFMJsonDefaultContext.Default,
-            Converters = { new JsonBooleanConverter() }
-        };
         public LastFMClient(LastFMOptions options)
         {
             var handler = new HttpClientHandler()
@@ -50,12 +44,12 @@ namespace LiteFM
             result.IsSuccess = responseMessage.IsSuccessStatusCode;
             if (responseMessage.IsSuccessStatusCode)
             {
-                var content = JsonSerializer.Deserialize<TResponse>(stringContent, DefaultOptions);
+                var content = (TResponse?)JsonSerializer.Deserialize(stringContent, typeof(TResponse), LastFMJsonDefaultContext.Default);
                 result.Response = content;
             }
             else
             {
-                var content = JsonSerializer.Deserialize<TError>(stringContent, DefaultOptions);
+                var content = (TError?)JsonSerializer.Deserialize(stringContent, typeof(TError), LastFMJsonDefaultContext.Default);
                 result.Error = content;
             }
             return result;
@@ -69,7 +63,7 @@ namespace LiteFM
         }
     }
 
-    [JsonSourceGenerationOptions(WriteIndented = true)]
+    [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, Converters = [typeof(JsonBooleanConverter)])]
     [JsonSerializable(typeof(GetSessionResponse))]
     [JsonSerializable(typeof(UpdateNowPlayingResponse))]
     [JsonSerializable(typeof(ScrobbleResponse))]
